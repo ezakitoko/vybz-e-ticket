@@ -98,7 +98,7 @@ async function uploadProof(reference,file){
  const linked=await fetch(SUPABASE_URL+'/rest/v1/rpc/attach_payment_proof',{
   method:'POST',
   headers:{...headers,'Content-Type':'application/json'},
-  body:JSON.stringify({p_order_reference:reference,p_path:objectPath})
+  body:JSON.stringify({p_order_reference:reference,p_object_name:objectPath})
  });
  const linkedResult=await linked.json().catch(()=>null);
  if(!linked.ok)throw new Error(linkedResult?.message||linkedResult?.details||'La preuve est envoyée mais son association à la réservation a échoué. Contacte VYBZ avec ta référence : '+reference);
