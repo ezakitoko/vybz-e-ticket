@@ -26,7 +26,7 @@ button{width:100%;border:0;border-radius:14px;background:linear-gradient(100deg,
 <p class="sub">Une nuit. Une énergie. Une expérience à vivre jusqu’au lever du soleil. Réserve ta place dès maintenant.</p>
 <div class="meta"><span class="pill">✦ 18 DÉCEMBRE 2026</span><span class="pill">◷ 19H — JUSQU’À L’AUBE</span><span class="pill">⌖ LA ROYALE DES DOUCEURS</span></div>
 </div>
-<section><div class="section-heading"><h2>Choisis ton ticket</h2><span class="section-kicker">ACCÈS À L’ÉVÉNEMENT</span></div><div class="tickets" id="ticketCards"><div class="ticket">Chargement des catégories…</div></div></section>
+
 <section><div class="section-heading"><h2>Réserve ta place</h2><span class="section-kicker">ÉTAPE 01 / 02</span></div>
 <form id="booking">
 <div class="form-grid"><div><label for="customer">Nom et prénoms</label><input id="customer" autocomplete="name" required maxlength="100" placeholder="Ton nom complet"></div><div><label for="phone">Numéro de téléphone</label><input id="phone" type="tel" autocomplete="tel" required maxlength="20" placeholder="07 XX XX XX XX"></div></div>
@@ -45,7 +45,7 @@ const SUPABASE_URL='https://gopixqwxzhvjbpgfmhoo.supabase.co';
 const SUPABASE_KEY='sb_publishable_nSIY_kFISbM6Ic154CPgiQ_NtQoUqoI';
 const headers={'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY};
 let ticketTypes=[];
-const cards=document.getElementById('ticketCards'), typeSelect=document.getElementById('type');
+const typeSelect=document.getElementById('type');
 const total=document.getElementById('total'), statusBox=document.getElementById('status');
 function selected(){return ticketTypes.find(t=>t.id===typeSelect.value)}
 function updateTotal(){const t=selected();total.textContent=(t?Number(t.price)*Number(document.getElementById('qty').value):'—').toLocaleString('fr-FR')+' FCFA'}
@@ -55,10 +55,9 @@ async function loadTypes(){
   if(!r.ok)throw new Error('Impossible de charger les tickets ('+r.status+').');
   ticketTypes=await r.json();
   if(!ticketTypes.length)throw new Error('Aucune catégorie de ticket active pour le moment.');
-  cards.innerHTML=ticketTypes.map(t=>'<div class="ticket">'+escapeHtml(t.name)+'<strong>'+Number(t.price).toLocaleString('fr-FR')+' FCFA</strong></div>').join('');
   typeSelect.innerHTML='<option value="">Choisir une catégorie</option>'+ticketTypes.map(t=>'<option value="'+t.id+'">'+escapeHtml(t.name)+' — '+Number(t.price).toLocaleString('fr-FR')+' FCFA</option>').join('');
   updateTotal();
- }catch(e){cards.textContent=e.message;typeSelect.innerHTML='<option value="">Catégories indisponibles</option>'}
+ }catch(e){typeSelect.innerHTML='<option value="">Catégories indisponibles</option>'}
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 typeSelect.addEventListener('change',updateTotal);document.getElementById('qty').addEventListener('change',updateTotal);
@@ -73,7 +72,7 @@ document.getElementById('booking').addEventListener('submit',async e=>{
   const ref=order.order_reference||order.reference||'à confirmer';
   const amount=Number(order.total_amount||Number(t.price)*payload.p_quantity).toLocaleString('fr-FR');
   statusBox.style.display='block';statusBox.textContent='Réservation enregistrée !\\nRéférence : '+ref+'\\nMontant : '+amount+' FCFA\\n\\nTu vas être redirigé vers WhatsApp pour transmettre ta preuve de paiement.';
-  const msg='Bonjour, je viens de faire une réservation VYBZ By Ama – The Vibe.\\nNom : '+payload.p_customer_name+'\\nTéléphone : '+payload.p_customer_phone+'\\nTicket : '+t.name+'\\nQuantité : '+payload.p_quantity+'\\nMontant : '+amount+' FCFA\\nPaiement : '+payload.p_payment_method+'\\nRéférence : '+ref+'\\nJe joins ma preuve de paiement.';
+  const msg='Bonjour, je viens d’effectuer une réservation VYBZ E-Ticket.\\n\\nNom : '+payload.p_customer_name+'\\nTéléphone : '+payload.p_customer_phone+'\\nRéférence : '+ref+'\\nMontant : '+amount+' FCFA\\nMode : '+payload.p_payment_method+'\\n\\nJe joins ma preuve de paiement.';
   setTimeout(()=>{location.href='https://wa.me/2250710440944?text='+encodeURIComponent(msg)},900);
  }catch(err){statusBox.style.display='block';statusBox.textContent=err.message}
  finally{btn.disabled=false;btn.textContent='Continuer ma réservation'}
