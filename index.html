@@ -146,7 +146,35 @@ document.getElementById('booking').addEventListener('submit',async e=>{
    proofMessage='Ta preuve de paiement a été envoyée de façon privée.';
   }
   statusBox.style.display='block';
+  
   statusBox.textContent='Réservation enregistrée !\nRéférence : '+ref+'\nMontant : '+amount+' FCFA\n\n'+proofMessage+'\n\nTa réservation reste en attente de vérification. Aucun billet ne sera émis avant confirmation du paiement.';
+
+  const category=({5000:'STANDARD',10000:'VIP',15000:'VVIP',20000:'DEBOUT'})[Number(t.price)]||t.name||'Billet VYBZ';
+
+  const waMessage=[
+   'Bonjour VYBZ E-TICKET !',
+   '',
+   'Je viens de passer ma commande pour THE VIBE du 18 décembre 2026.',
+   '',
+   'Nom : '+payload.p_customer_name,
+   'Téléphone : '+payload.p_customer_phone,
+   'Catégorie : '+category,
+   'Quantité : '+payload.p_quantity,
+   'Référence de commande : '+ref,
+   '',
+   'Merci de vérifier ma commande et de m’envoyer mon billet électronique après confirmation du paiement.'
+  ].join('\n');
+
+  const waLink=document.createElement('a');
+  waLink.href='https://wa.me/2250710440944?text='+encodeURIComponent(waMessage);
+  waLink.target='_blank';
+  waLink.rel='noopener noreferrer';
+  waLink.textContent='Recevoir mon billet sur WhatsApp';
+  waLink.style.cssText='display:inline-block;background:#25D366;color:#fff;padding:14px 20px;border-radius:8px;text-decoration:none;font-weight:700;margin-top:14px;';
+
+  statusBox.appendChild(document.createElement('br'));
+  statusBox.appendChild(waLink);
+
   document.getElementById('booking').reset();
   updateTotal();updateProofRequirement();
  }catch(err){
