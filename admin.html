@@ -59,6 +59,8 @@ button:disabled{opacity:.6;cursor:wait}
 <div id="loginMessage" role="status" aria-live="polite"></div>
 <div class="muted">Espace réservé à l'équipe VYBZ. Les preuves de paiement sont privées.</div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://gopixqwxzhvjbpgfmhoo.supabase.co";
@@ -79,6 +81,61 @@ function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":
 function money(value){return Number(value||0).toLocaleString("fr-FR")+" FCFA"}
 function paymentLabel(value){return ({wave:"Wave",orange_money:"Orange Money",cash:"Espèces"})[value]||value||"—"}
 function statusLabel(value){return value==="paid"?"Payée":value==="pending"?"En attente":value||"—"}
+
+function categoryLabel(value){
+ const v=String(value||"").toLowerCase();
+ if(v.includes("5000"))return "STANDARD";
+ if(v.includes("10000"))return "VIP";
+ if(v.includes("15000"))return "VVIP";
+ if(v.includes("20000"))return "DEBOUT";
+ return value||"Billet VYBZ";
+}
+
+async function downloadTicketPDF(order, ticketRows, category){
+ if(!window.QRCode || !window.jspdf?.jsPDF) {
+  throw new Error("Les outils QR/PDF ne sont pas chargés. Vérifie ta connexion Internet puis réessaie.");
+ }
+ if(!ticketRows.length || ticketRows.some(t=>!t.qr_token || !t.ticket_code)) {
+  throw new Error("Le serveur n'a pas renvoyé tous les codes QR nécessaires. Ne valide pas une deuxième fois ce paiement : contacte l'administrateur technique.");
+ }
+ const {jsPDF}=window.jspdf;
+ const doc=new jsPDF({orientation:"landscape",unit:"mm",format:[190,105]});
+ const gold=[222,177,75];
+ for(let i=0;i<ticketRows.length;i++){
+  const ticket=ticketRows[i];
+  if(i>0)doc.addPage([190,105],"landscape");
+  const qrData=await QRCode.toDataURL(String(ticket.qr_token),{
+   errorCorrectionLevel:"H",margin:2,width:420,color:{dark:"#111111",light:"#ffffff"}
+  });
+  // Premium dark ticket design.
+  doc.setFillColor(15,15,20);doc.rect(0,0,190,105,"F");
+  doc.setDrawColor(...gold);doc.setLineWidth(0.8);doc.roundedRect(4,4,182,97,4,4,"S");
+  doc.setTextColor(...gold);doc.setFont("helvetica","bold");doc.setFontSize(10);
+  doc.text("VYBZ E-TICKET",12,15);
+  doc.setTextColor(255,255,255);doc.setFontSize(18);
+  doc.text("VYBZ BY AMA – THE VIBE",12,27);
+  doc.setTextColor(215,215,220);doc.setFont("helvetica","normal");doc.setFontSize(9);
+  doc.text("18 DECEMBRE 2026  |  19H JUSQU'A L'AUBE",12,35);
+  doc.text("LA ROYALE DES DOUCEURS",12,41);
+  doc.setDrawColor(80,75,62);doc.line(12,47,126,47);
+  doc.setTextColor(...gold);doc.setFont("helvetica","bold");doc.setFontSize(12);
+  doc.text(categoryLabel(category),12,58);
+  doc.setTextColor(255,255,255);doc.setFontSize(10);doc.setFont("helvetica","normal");
+  doc.text("Nom : "+String(order.customer_name||""),12,67);
+  doc.text("Référence : "+String(order.order_reference||""),12,75);
+  doc.text("Code billet : "+String(ticket.ticket_code||""),12,83);
+  doc.setTextColor(170,170,180);doc.setFontSize(7);
+  doc.text("Billet personnel – une seule entrée. QR code à présenter au contrôle.",12,93);
+  doc.setFillColor(255,255,255);doc.roundedRect(139,13,39,39,2,2,"F");
+  doc.addImage(qrData,"PNG",141,15,35,35);
+  doc.setTextColor(...gold);doc.setFont("helvetica","bold");doc.setFontSize(8);
+  doc.text("SCANNER À L'ENTRÉE",158.5,59,{align:"center"});
+  doc.setTextColor(220,220,225);doc.setFont("helvetica","normal");doc.setFontSize(7);
+  doc.text("Billet "+(i+1)+" / "+ticketRows.length,158.5,66,{align:"center"});
+ }
+ const safeRef=String(order.order_reference||"VYBZ").replace(/[^a-z0-9_-]/gi,"_");
+ doc.save("VYBZ-"+safeRef+"-billets.pdf");
+}
 
 async function loadOrders(){
  showMessage("Chargement des réservations…");
@@ -121,22 +178,28 @@ async function openProof(path,button){
 }
 
 async function confirmPayment(orderId,button){
- if(!confirm("Confirmer que le paiement de cette réservation a bien été reçu ? Le système créera les tickets."))return;
+ if(!confirm("Confirmer que le paiement de cette réservation a bien été reçu ? Le système créera les tickets et téléchargera le PDF avec leurs QR codes."))return;
  button.disabled=true;button.textContent="Validation…";
  try{
+  const {data:orderData,error:orderError}=await supabaseClient
+   .from("orders")
+   .select("id,order_reference,customer_name,customer_phone,ticket_type_id,quantity,total_amount,payment_method")
+   .eq("id",orderId).single();
+  if(orderError)throw orderError;
+  const {data:typeData,error:typeError}=await supabaseClient
+   .from("ticket_types").select("name").eq("id",orderData.ticket_type_id).single();
+  if(typeError)throw typeError;
   const {data,error}=await supabaseClient.rpc("confirm_payment",{p_order_id:orderId});
   if(error)throw error;
-  const rows=Array.isArray(data)?data:[data];
-  const target=document.getElementById("ticket-"+orderId);
-  if(target){
-   target.className="ticket-result";
-   target.textContent="Paiement confirmé. Code(s) de ticket : "+rows.map(x=>x.ticket_code).filter(Boolean).join(", ");
-  }
-  showMessage("Paiement confirmé et ticket(s) créé(s).","success");
+  const rows=Array.isArray(data)?data:(data?[data]:[]);
+  showMessage("Paiement confirmé. Préparation des billets PDF…","success");
+  await downloadTicketPDF(orderData,rows,typeData.name);
+  showMessage("Paiement confirmé. Le PDF contenant "+rows.length+" billet(s) et leur QR code a été téléchargé. Envoie-le au client.","success");
   await loadOrders();
-  const refreshed=document.getElementById("ticket-"+orderId);
-  if(refreshed&&rows.length){refreshed.className="ticket-result";refreshed.textContent="Code(s) de ticket : "+rows.map(x=>x.ticket_code).filter(Boolean).join(", ")}
- }catch(e){showMessage("Validation impossible : "+(e.message||"erreur"),"error");button.disabled=false;button.textContent="Confirmer le paiement"}
+ }catch(e){
+  showMessage("Opération : "+(e.message||"erreur inconnue")+". Si le paiement a déjà été confirmé, ne recommence pas la validation.","error");
+  button.disabled=false;button.textContent="Confirmer le paiement";
+ }
 }
 
 ordersBox.addEventListener("click",async event=>{
