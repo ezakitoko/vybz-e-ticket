@@ -1,208 +1,241 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
-  <title>VYBZ E-TICKET — Scanner</title>
+  <meta name="theme-color" content="#101018">
+  <title>VYBZ E-TICKET — Scanner officiel</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
-    :root{color-scheme:dark;--bg:#0b1020;--panel:#151d31;--line:#293550;--text:#f7f8fc;--muted:#aab5ca;--gold:#e8b84d;--green:#16794a;--red:#9e3038;--blue:#273b62}
-    *{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1020,#17213a);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;padding:22px 14px}
-    main{max-width:520px;margin:0 auto}.brand{text-align:center;margin:8px 0 22px}.brand strong{display:block;font-size:27px;letter-spacing:2px}.brand span{color:var(--gold);font-size:12px;letter-spacing:3px}
-    .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 16px 45px #0005}.hidden{display:none!important}h1{font-size:21px;margin:0 0 8px}p{color:var(--muted);line-height:1.5;margin:6px 0 16px}
-    label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}input{width:100%;padding:14px;border:1px solid var(--line);border-radius:11px;background:#0d1527;color:white;font-size:16px;outline:none}button{width:100%;border:0;border-radius:11px;padding:14px 16px;margin-top:14px;font-weight:700;font-size:16px;background:var(--gold);color:#171717;cursor:pointer}button.secondary{background:var(--blue);color:white}button:disabled{opacity:.55;cursor:not-allowed}
-    #reader{width:100%;overflow:hidden;border-radius:12px;background:#080d18;margin-top:12px}#reader video{border-radius:12px}.hint{text-align:center;font-size:13px;margin-top:10px}
-    .result{border-radius:13px;padding:16px;margin-top:16px;border:1px solid var(--line);background:#0d1527}.result.valid{border-color:#278d5b;background:#102b21}.result.used{border-color:#b78a30;background:#302717}.result.invalid,.result.error{border-color:#a8424a;background:#321a20}.result h2{font-size:22px;margin:0 0 8px}.result p{margin:5px 0;color:#f2f4f8}.code{font-weight:800;letter-spacing:1px;overflow-wrap:anywhere}.small{font-size:12px;color:var(--muted);text-align:center;margin-top:16px}
+    :root { color-scheme: dark; --bg:#101018; --panel:#1b1b27; --muted:#a9a9b8; --gold:#e6bd58; --line:#343444; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:22px 14px 40px; background:radial-gradient(circle at top,#292238 0,#101018 48%); color:#fff; font-family:Arial,sans-serif; }
+    .wrap { max-width:520px; margin:0 auto; }
+    header { text-align:center; margin:12px 0 24px; }
+    .brand { color:var(--gold); font-weight:900; letter-spacing:3px; font-size:27px; }
+    h1 { font-size:19px; margin:8px 0 5px; }
+    .sub { color:var(--muted); font-size:13px; }
+    .panel { background:rgba(27,27,39,.96); border:1px solid var(--line); border-radius:18px; padding:18px; margin:14px 0; box-shadow:0 12px 35px #0005; }
+    label { display:block; margin:12px 0 6px; color:#ddd; font-size:13px; }
+    input { width:100%; border:1px solid var(--line); background:#11111a; color:#fff; border-radius:10px; padding:13px; font-size:16px; }
+    button { border:0; border-radius:11px; padding:13px 16px; font-weight:800; font-size:15px; cursor:pointer; width:100%; margin-top:12px; background:var(--gold); color:#17120a; }
+    button.secondary { background:#333344; color:#fff; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    #reader { width:100%; overflow:hidden; border-radius:12px; background:#08080c; }
+    #reader video { border-radius:12px; }
+    .hidden { display:none !important; }
+    .hint { color:var(--muted); font-size:13px; line-height:1.5; }
+    .status { padding:15px; border-radius:12px; margin-top:14px; line-height:1.45; font-weight:700; }
+    .good { background:#123b2a; border:1px solid #2e9b68; color:#a9ffd0; }
+    .bad { background:#421c25; border:1px solid #bd4b5d; color:#ffd0d6; }
+    .neutral { background:#29293a; border:1px solid #55556b; color:#eee; }
+    .detail { font-weight:400; font-size:14px; margin-top:7px; overflow-wrap:anywhere; }
+    .topline { display:flex; justify-content:space-between; align-items:center; gap:10px; color:var(--muted); font-size:12px; }
+    .topline strong { color:#fff; overflow-wrap:anywhere; }
+    .manual { margin-top:18px; border-top:1px solid var(--line); padding-top:14px; }
+    .small { font-size:12px; color:var(--muted); text-align:center; margin-top:18px; }
+    .error { color:#ffb6bf; white-space:pre-wrap; font-size:13px; margin-top:10px; }
   </style>
 </head>
 <body>
-<main>
-  <header class="brand"><strong>VYBZ E-TICKET</strong><span>SCANNER OFFICIEL</span></header>
+<div class="wrap">
+  <header>
+    <div class="brand">VYBZ</div>
+    <h1>SCANNER OFFICIEL E-TICKET</h1>
+    <div class="sub">Contrôle des accès — VYBZ BY AMA · THE VIBE</div>
+  </header>
 
   <section id="loginPanel" class="panel">
-    <h1>Connexion administrateur</h1>
-    <p>Connecte-toi avec le compte administrateur VYBZ pour contrôler les billets à l’entrée.</p>
+    <h2 style="font-size:18px;margin:0 0 6px">Connexion administrateur</h2>
+    <p class="hint">Connecte-toi avec le compte administrateur autorisé de VYBZ E-TICKET.</p>
     <form id="loginForm">
       <label for="email">Adresse e-mail</label>
-      <input id="email" type="email" autocomplete="username" required placeholder="Adresse e-mail administrateur">
+      <input id="email" type="email" autocomplete="username" required>
       <label for="password">Mot de passe</label>
-      <input id="password" type="password" autocomplete="current-password" required placeholder="Mot de passe">
-      <button id="loginButton" type="submit">Se connecter</button>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button id="loginBtn" type="submit">Se connecter</button>
+      <div id="loginError" class="error"></div>
     </form>
-    <p id="loginMessage" role="status" aria-live="polite"></p>
   </section>
 
   <section id="scannerPanel" class="panel hidden">
-    <h1>Contrôle des billets</h1>
-    <p id="welcomeText">Administrateur connecté.</p>
+    <div class="topline"><span>Connecté en tant que</span><strong id="who"></strong></div>
+    <p class="hint">Autorise l’accès à la caméra, puis place le QR code dans le cadre. Chaque billet ne peut être accepté qu’une seule fois.</p>
     <div id="reader"></div>
-    <p class="hint" id="cameraHint">Autorise l’accès à la caméra et présente le QR code du billet dans le cadre.</p>
-    <div id="scanResult" class="result hidden" role="status" aria-live="polite"></div>
-    <button id="nextButton" class="hidden" type="button">Scanner le prochain billet</button>
-    <button id="logoutButton" class="secondary" type="button">Se déconnecter</button>
-  </section>
-  <div class="small">VYBZ E-TICKET · Contrôle sécurisé des accès</div>
-</main>
+    <button id="startBtn">Activer la caméra</button>
+    <button id="nextBtn" class="secondary hidden">Scanner le prochain billet</button>
+    <div id="result" class="status neutral">En attente d’un billet à scanner.</div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <div class="manual">
+      <label for="manualCode">Saisie manuelle du code (si nécessaire)</label>
+      <input id="manualCode" type="text" placeholder="Ex. VYBZ-XXXXXXXXXXXX" autocapitalize="characters">
+      <button id="manualBtn" class="secondary">Vérifier ce code</button>
+    </div>
+    <button id="logoutBtn" class="secondary">Se déconnecter</button>
+    <div id="scannerError" class="error"></div>
+  </section>
+  <div class="small">VYBZ E-TICKET · Accès réservé à l’administration</div>
+</div>
+
 <script>
 (() => {
-  const SUPABASE_URL = 'https://gopixqwxzhvjbpgfmhoo.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_nSIY_kFISbM6Ic154CPgiQ_NtQoUqoI';
-  const { createClient } = supabase;
-  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const SUPABASE_URL = "https://gopixqwxzhvjbpgfmhoo.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_nSIY_kFISbM6Ic154CPgiQ_NtQoUqoI";
+  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  const loginPanel = document.getElementById('loginPanel');
-  const scannerPanel = document.getElementById('scannerPanel');
-  const loginForm = document.getElementById('loginForm');
-  const loginMessage = document.getElementById('loginMessage');
-  const loginButton = document.getElementById('loginButton');
-  const scanResult = document.getElementById('scanResult');
-  const nextButton = document.getElementById('nextButton');
-  const cameraHint = document.getElementById('cameraHint');
-  let scanner = null;
-  let scannerRunning = false;
-  let processing = false;
+  const $ = (id) => document.getElementById(id);
+  const loginPanel = $("loginPanel"), scannerPanel = $("scannerPanel");
+  let qrScanner = null;
+  let busy = false;
+  let cameraRunning = false;
 
-  function showLogin(message = '') {
-    loginPanel.classList.remove('hidden');
-    scannerPanel.classList.add('hidden');
-    loginMessage.textContent = message;
-  }
-  function showScanner() {
-    loginPanel.classList.add('hidden');
-    scannerPanel.classList.remove('hidden');
-  }
-  function showResult(kind, title, details = []) {
-    scanResult.className = 'result ' + kind;
-    scanResult.replaceChildren();
-    const heading = document.createElement('h2');
+  function showResult(kind, title, detail) {
+    const el = $("result");
+    el.className = "status " + kind;
+    el.replaceChildren();
+    const heading = document.createElement("div");
     heading.textContent = title;
-    scanResult.appendChild(heading);
-    details.forEach(([label, value], index) => {
-      const line = document.createElement('p');
-      if (index === 0 && label === 'Code') line.className = 'code';
-      line.textContent = label + ' : ' + value;
-      scanResult.appendChild(line);
-    });
-    scanResult.classList.remove('hidden');
+    const info = document.createElement("div");
+    info.className = "detail";
+    info.textContent = detail || "";
+    el.append(heading, info);
   }
-  async function checkAdmin() {
-    const { data: { user }, error: userError } = await db.auth.getUser();
-    if (userError || !user) return false;
-    const { data: profile, error } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
-    if (error || !profile || profile.role !== 'admin') {
-      await db.auth.signOut();
-      showLogin("Accès refusé : ce compte n’a pas le rôle administrateur.");
-      return false;
+
+  function stopCamera() {
+    if (qrScanner && cameraRunning) {
+      return qrScanner.stop().catch(() => {}).then(() => { cameraRunning = false; });
     }
-    return true;
+    return Promise.resolve();
   }
-  async function stopScanner() {
-    if (scanner && scannerRunning) {
-      try { await scanner.stop(); } catch (_) {}
-      scannerRunning = false;
+
+  async function showScanner(session) {
+    const { data: profile, error } = await client
+      .from("profiles").select("role,display_name").eq("id", session.user.id).single();
+    if (error || !profile || profile.role !== "admin") {
+      await client.auth.signOut();
+      $("loginError").textContent = "Accès refusé : ce compte n’a pas le rôle administrateur.";
+      loginPanel.classList.remove("hidden");
+      scannerPanel.classList.add("hidden");
+      return;
     }
+    $("who").textContent = profile.display_name || session.user.email;
+    loginPanel.classList.add("hidden");
+    scannerPanel.classList.remove("hidden");
+    showResult("neutral", "PRÊT À SCANNER", "Aucun billet n’a encore été contrôlé.");
   }
-  async function startScanner() {
-    scanResult.classList.add('hidden');
-    nextButton.classList.add('hidden');
-    cameraHint.textContent = 'Présente le QR code du billet dans le cadre.';
-    processing = false;
-    if (!scanner) scanner = new Html5Qrcode('reader');
+
+  async function verifyTicket(rawCode) {
+    const code = String(rawCode || "").trim().toUpperCase();
+    if (!code) {
+      showResult("bad", "CODE MANQUANT", "Scanne un QR code ou saisis un code de billet.");
+      return;
+    }
+    if (busy) return;
+    busy = true;
+    $("nextBtn").classList.add("hidden");
+    await stopCamera();
+
     try {
-      await scanner.start(
-        { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 250, height: 250 }, aspectRatio: 1.0 },
-        async (decodedText) => {
-          if (processing) return;
-          processing = true;
-          await stopScanner();
-          cameraHint.textContent = 'QR code détecté. Vérification du billet…';
-          await validateTicket(decodedText);
+      const { data, error } = await client.rpc("scan_ticket_by_code", { p_ticket_code: code });
+      if (error) throw error;
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row) {
+        showResult("bad", "RÉPONSE INATTENDUE", "Aucun résultat n’a été retourné par le serveur.");
+      } else if (row.result === "accepted") {
+        const details = [
+          "Code : " + (row.ticket_code || code),
+          "Nom : " + (row.customer_name || "Non renseigné"),
+          "Catégorie : " + (row.ticket_type || "Non renseignée"),
+          row.scanned_at ? "Contrôlé : " + new Date(row.scanned_at).toLocaleString("fr-FR") : ""
+        ].filter(Boolean).join("\n");
+        showResult("good", "BILLET ACCEPTÉ — ENTRÉE AUTORISÉE", details);
+      } else if (row.result === "already_used") {
+        const details = [
+          "Code : " + (row.ticket_code || code),
+          "Nom : " + (row.customer_name || "Non renseigné"),
+          "Catégorie : " + (row.ticket_type || "Non renseignée"),
+          row.scanned_at ? "Premier contrôle : " + new Date(row.scanned_at).toLocaleString("fr-FR") : ""
+        ].filter(Boolean).join("\n");
+        showResult("bad", "BILLET DÉJÀ UTILISÉ — ENTRÉE REFUSÉE", details);
+      } else if (row.result === "invalid") {
+        showResult("bad", "BILLET INVALIDE", "Ce billet est introuvable ou son paiement n’est pas confirmé.\nCode : " + code);
+      } else {
+        showResult("bad", "ACCÈS REFUSÉ", "Le compte connecté n’est pas autorisé à contrôler les billets.");
+      }
+    } catch (err) {
+      showResult("bad", "ERREUR DE VÉRIFICATION", err.message || String(err));
+    } finally {
+      busy = false;
+      $("nextBtn").classList.remove("hidden");
+      $("manualCode").value = "";
+    }
+  }
+
+  async function startCamera() {
+    $("scannerError").textContent = "";
+    if (!window.Html5Qrcode) {
+      $("scannerError").textContent = "Le lecteur QR n’a pas pu être chargé. Vérifie ta connexion Internet puis actualise la page.";
+      return;
+    }
+    try {
+      if (!qrScanner) qrScanner = new Html5Qrcode("reader");
+      await qrScanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 240, height: 240 }, aspectRatio: 1.0 },
+        (decodedText) => {
+          if (!busy) verifyTicket(decodedText);
         },
         () => {}
       );
-      scannerRunning = true;
-    } catch (error) {
-      cameraHint.textContent = 'Impossible d’ouvrir la caméra. Vérifie l’autorisation caméra et ouvre cette page en HTTPS.';
-      showResult('error', 'Caméra indisponible', [['Détail', error.message || 'Autorisation refusée ou caméra inaccessible']]);
-      nextButton.classList.remove('hidden');
+      cameraRunning = true;
+      $("startBtn").classList.add("hidden");
+      $("nextBtn").classList.add("hidden");
+      showResult("neutral", "CAMÉRA ACTIVE", "Place le QR code du billet dans le cadre.");
+    } catch (err) {
+      $("scannerError").textContent = "Impossible d’activer la caméra : " + (err.message || err) + ". Vérifie l’autorisation caméra du navigateur.";
     }
-  }
-  async function validateTicket(rawCode) {
-    const ticketCode = String(rawCode || '').trim();
-    if (!ticketCode) {
-      showResult('invalid', 'QR CODE VIDE');
-      nextButton.classList.remove('hidden');
-      return;
-    }
-    const { data, error } = await db.rpc('scan_ticket_by_code', { p_ticket_code: ticketCode });
-    if (error) {
-      showResult('error', 'ERREUR DE VÉRIFICATION', [['Détail', error.message]]);
-      nextButton.classList.remove('hidden');
-      return;
-    }
-    const row = Array.isArray(data) ? data[0] : data;
-    if (!row) {
-      showResult('error', 'AUCUNE RÉPONSE DU SERVEUR');
-    } else if (row.result === 'valid') {
-      showResult('valid', 'BILLET VALIDE — ACCÈS AUTORISÉ', [
-        ['Code', row.ticket_code || ticketCode],
-        ['Nom', row.customer_name || 'Non renseigné'],
-        ['Catégorie', row.ticket_type || 'Non renseignée'],
-        ['Contrôle', 'Billet marqué comme utilisé']
-      ]);
-    } else if (row.result === 'already_used') {
-      showResult('used', 'BILLET DÉJÀ UTILISÉ — ACCÈS REFUSÉ', [
-        ['Code', row.ticket_code || ticketCode],
-        ['Nom', row.customer_name || 'Non renseigné'],
-        ['Catégorie', row.ticket_type || 'Non renseignée'],
-        ['Premier scan', row.scanned_at ? new Date(row.scanned_at).toLocaleString('fr-FR') : 'Déjà contrôlé']
-      ]);
-    } else if (row.result === 'unauthorized') {
-      showResult('error', 'ACCÈS NON AUTORISÉ', [['Détail', 'Reconnecte-toi avec le compte administrateur.']]);
-    } else {
-      showResult('invalid', 'BILLET INVALIDE', [['Code', row.ticket_code || ticketCode], ['Détail', 'Ce billet est introuvable ou son paiement n’est pas confirmé.']]);
-    }
-    nextButton.classList.remove('hidden');
-    cameraHint.textContent = 'Résultat du contrôle affiché ci-dessus.';
   }
 
-  loginForm.addEventListener('submit', async (event) => {
+  $("loginForm").addEventListener("submit", async (event) => {
     event.preventDefault();
-    loginButton.disabled = true;
-    loginMessage.textContent = 'Connexion en cours…';
-    const email = document.getElementById('email').value.trim();
-    const password = document.getElementById('password').value;
-    const { error } = await db.auth.signInWithPassword({ email, password });
-    loginButton.disabled = false;
-    if (error) {
-      loginMessage.textContent = 'Connexion impossible : ' + error.message;
-      return;
+    $("loginError").textContent = "";
+    $("loginBtn").disabled = true;
+    try {
+      const { data, error } = await client.auth.signInWithPassword({
+        email: $("email").value.trim(),
+        password: $("password").value
+      });
+      if (error) throw error;
+      await showScanner(data.session);
+    } catch (err) {
+      $("loginError").textContent = err.message || String(err);
+    } finally {
+      $("loginBtn").disabled = false;
     }
-    const allowed = await checkAdmin();
-    if (allowed) {
-      showScanner();
-      await startScanner();
-    }
-  });
-  nextButton.addEventListener('click', startScanner);
-  document.getElementById('logoutButton').addEventListener('click', async () => {
-    await stopScanner();
-    await db.auth.signOut();
-    showLogin('Déconnexion effectuée.');
   });
 
-  (async () => {
-    const { data: { session } } = await db.auth.getSession();
-    if (session && await checkAdmin()) {
-      showScanner();
-      await startScanner();
-    }
-  })();
-  window.addEventListener('beforeunload', () => { if (scannerRunning && scanner) scanner.stop(); });
+  $("startBtn").addEventListener("click", startCamera);
+  $("nextBtn").addEventListener("click", async () => {
+    $("nextBtn").classList.add("hidden");
+    showResult("neutral", "PRÊT POUR LE PROCHAIN BILLET", "Appuie sur « Activer la caméra » pour continuer.");
+    $("startBtn").classList.remove("hidden");
+  });
+  $("manualBtn").addEventListener("click", () => verifyTicket($("manualCode").value));
+  $("manualCode").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") verifyTicket($("manualCode").value);
+  });
+  $("logoutBtn").addEventListener("click", async () => {
+    await stopCamera();
+    await client.auth.signOut();
+    scannerPanel.classList.add("hidden");
+    loginPanel.classList.remove("hidden");
+    $("password").value = "";
+  });
+
+  client.auth.getSession().then(({ data }) => {
+    if (data.session) showScanner(data.session);
+  });
 })();
 </script>
 </body>
