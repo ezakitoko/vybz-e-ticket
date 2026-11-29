@@ -72,7 +72,7 @@ document.getElementById('booking').addEventListener('submit',async e=>{
   const ref=order.order_reference||order.reference||'à confirmer';
   const amount=Number(order.total_amount||Number(t.price)*payload.p_quantity).toLocaleString('fr-FR');
   statusBox.style.display='block';statusBox.textContent='Réservation enregistrée !\\nRéférence : '+ref+'\\nMontant : '+amount+' FCFA\\n\\nTu vas être redirigé vers WhatsApp pour transmettre ta preuve de paiement.';
-  const msg='Bonjour, je viens d’effectuer une réservation VYBZ E-Ticket.\\n\\nNom : '+payload.p_customer_name+'\\nTéléphone : '+payload.p_customer_phone+'\\nRéférence : '+ref+'\\nMontant : '+amount+' FCFA\\nMode : '+payload.p_payment_method+'\\n\\nJe joins ma preuve de paiement.';
+  const msg='Bonjour, je viens d’effectuer une réservation VYBZ E-Ticket.\n\nNom : '+payload.p_customer_name+'\nTéléphone : '+payload.p_customer_phone+'\nRéférence : '+ref+'\nMontant : '+amount+' FCFA\nMode : '+payload.p_payment_method+'\n\nJe joins ma preuve de paiement.';
   setTimeout(()=>{location.href='https://wa.me/2250710440944?text='+encodeURIComponent(msg)},900);
  }catch(err){statusBox.style.display='block';statusBox.textContent=err.message}
  finally{btn.disabled=false;btn.textContent='Continuer ma réservation'}
